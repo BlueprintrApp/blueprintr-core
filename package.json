@@ -1,0 +1,26 @@
+{
+  "name": "@blueprintr/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./catalog": {
+      "types": "./src/catalog.d.ts"
+    },
+    "./project": {
+      "types": "./src/project.d.ts",
+      "import": "./src/project.js",
+      "default": "./src/project.js"
+    },
+    "./package-manager": {
+      "types": "./src/package-manager.d.ts",
+      "import": "./src/package-manager.js",
+      "default": "./src/package-manager.js"
+    },
+    "./npm-registry": {
+      "types": "./src/npm-registry.d.ts",
+      "import": "./src/npm-registry.js",
+      "default": "./src/npm-registry.js"
+    }
+  }
+}
