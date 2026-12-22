@@ -1,5 +1,5 @@
 {
-  "name": "@blueprintr/core",
+  "name": "blueprintr-core",
   "version": "1.0.0",
   "description": "Shared npm registry, project detection and package-manager logic for Blueprintr",
   "type": "module",
