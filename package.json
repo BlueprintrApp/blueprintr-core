@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Shared npm registry, project detection and package-manager logic for Blueprintr",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BlueprintrApp/blueprintr-core.git"
