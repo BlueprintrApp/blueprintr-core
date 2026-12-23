@@ -43,9 +43,18 @@ test('a failing registry is reported beside the others instead of failing the se
 test('a registry that misses the per-registry deadline times out on its own', async (t) => {
   t.mock.method(globalThis, 'fetch', (url, { signal }) =>
     String(url).includes('crates.io')
-      ? new Promise((_resolve, reject) =>
-          signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
-        )
+      ? new Promise((_resolve, reject) => {
+          // Keeps Node running as an open connection would; a deadline signal alone does not.
+          const connection = setInterval(() => {}, 1000);
+          signal.addEventListener(
+            'abort',
+            () => {
+              clearInterval(connection);
+              reject(signal.reason);
+            },
+            { once: true },
+          );
+        })
       : Promise.resolve(json({ objects: [] })),
   );
   const { results } = await searchEcosystems('serde', {
