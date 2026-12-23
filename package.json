@@ -1,7 +1,28 @@
 {
   "name": "blueprintr-core",
-  "version": "1.0.0",
-  "description": "Shared npm registry, project detection and package-manager logic for Blueprintr",
+  "version": "1.1.0",
+  "description": "Package search, metadata and install plans for 16 registries across every major language: npm, JSR, PyPI, conda-forge, Maven Central, NuGet, crates.io, Go, Packagist, RubyGems, pub.dev, Hex, CRAN, CPAN, Clojars and Hackage",
+  "keywords": [
+    "package-search",
+    "package-registry",
+    "npm",
+    "pypi",
+    "maven",
+    "nuget",
+    "crates",
+    "go",
+    "packagist",
+    "rubygems",
+    "pub",
+    "hex",
+    "cran",
+    "cpan",
+    "clojars",
+    "hackage",
+    "jsr",
+    "conda",
+    "purl"
+  ],
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -17,6 +38,26 @@
     "README.md"
   ],
   "exports": {
+    "./ecosystems": {
+      "types": "./src/ecosystems.d.ts",
+      "import": "./src/ecosystems.js",
+      "default": "./src/ecosystems.js"
+    },
+    "./install": {
+      "types": "./src/install.d.ts",
+      "import": "./src/install.js",
+      "default": "./src/install.js"
+    },
+    "./detect": {
+      "types": "./src/detect.d.ts",
+      "import": "./src/detect.js",
+      "default": "./src/detect.js"
+    },
+    "./http": {
+      "types": "./src/http.d.ts",
+      "import": "./src/http.js",
+      "default": "./src/http.js"
+    },
     "./catalog": {
       "types": "./src/catalog.d.ts"
     },

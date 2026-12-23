@@ -16,18 +16,17 @@ export interface NpmPackageDetails extends CatalogPackageDetails {
   readme: string;
 }
 
-export class RegistryError extends Error {
-  statusCode: number;
-  code: string;
-  upstreamStatus?: number;
-  constructor(
-    message: string,
-    statusCode: number,
-    code: string,
-    options?: ErrorOptions & { upstreamStatus?: number },
-  );
-}
+export { RegistryError } from './http.js';
 
-export function searchNpmPackages(query: string, size?: number): Promise<NpmSearchResult[]>;
-export function getNpmPackage(name: string): Promise<NpmPackageDetails>;
-export function isNpmPackageSpec(spec: string): boolean;
+export function checkSearch(query: unknown, size: unknown): { search: string; resultSize: number };
+export function searchNpmPackages(
+  query: string,
+  size?: number,
+  options?: { signal?: AbortSignal },
+): Promise<NpmSearchResult[]>;
+export function getNpmPackage(
+  name: string,
+  options?: { signal?: AbortSignal },
+): Promise<NpmPackageDetails>;
+export function isNpmPackageName(name: unknown): boolean;
+export function isNpmPackageSpec(spec: unknown): boolean;
