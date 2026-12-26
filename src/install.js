@@ -1,4 +1,6 @@
 import { RegistryError } from './http.js';
+import { ACTION_EXECUTABLES, supportedActions } from './manager-actions.js';
+import { resolvePackageName } from './package-name.js';
 import { getEcosystem } from './registries/index.js';
 
 /**
@@ -310,14 +312,15 @@ const MANAGERS = {
 /** npm accepts tags and ranges such as latest or ^18.2.0 on the command line. */
 const NPM_REQUEST = /^(?:latest|[~^]?[A-Za-z0-9][A-Za-z0-9.+_~-]{0,127})$/;
 
-/** Every executable a command manager may start, for an installer's allow-list. */
+/** Every executable an install or action plan may start, for an installer's allow-list. */
 export const COMMAND_EXECUTABLES = Object.freeze([
-  ...new Set(
-    Object.values(MANAGERS)
+  ...new Set([
+    ...Object.values(MANAGERS)
       .flat()
       .filter((manager) => manager.kind === 'command')
       .map((manager) => manager.executable),
-  ),
+    ...ACTION_EXECUTABLES,
+  ]),
 ]);
 
 export function listManagers(ecosystemId) {
@@ -328,6 +331,7 @@ export function listManagers(ecosystemId) {
       label,
       kind,
       dev,
+      actions: supportedActions(ecosystem.id, id),
       ...(kind === 'command' ? { needsProject } : { file, requiresVersion }),
     }),
   );
@@ -366,18 +370,7 @@ export function parsePackageSpec(spec) {
 export function getInstallPlan({ ecosystem: ecosystemId, manager: managerId, name, version, dev }) {
   const ecosystem = getEcosystem(ecosystemId);
   const manager = getManager(ecosystem.id, managerId);
-  const raw = typeof name === 'string' ? name.trim() : '';
-  // Keep the name as typed when it is valid; otherwise try the registry's canonical spelling,
-  // such as ring for ring/ring or HTTP-Tiny for HTTP::Tiny.
-  const packageName =
-    ecosystem.isValidName(raw) || !ecosystem.normalizeName ? raw : ecosystem.normalizeName(raw);
-  if (!ecosystem.isValidName(packageName)) {
-    throw new RegistryError(
-      `Enter a valid ${ecosystem.name} package name, such as ${ecosystem.nameExample}.`,
-      400,
-      'INVALID_PACKAGE_NAME',
-    );
-  }
+  const packageName = resolvePackageName(ecosystem, name);
   const requested = typeof version === 'string' ? version.trim() : '';
   const validVersion =
     ecosystem.id === 'npm' ? NPM_REQUEST.test(requested) : ecosystem.isValidVersion(requested);

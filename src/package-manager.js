@@ -42,6 +42,13 @@ export function detectPackageManager(projectRoot) {
   return 'npm';
 }
 
+/** Yarn 2 and newer (berry) has other commands than Yarn 1 (classic). */
+export function detectYarnVariant(projectRoot) {
+  const version = /^yarn@(\d+)/.exec(readPackageManagerField(projectRoot) ?? '');
+  if (version) return Number(version[1]) >= 2 ? 'berry' : 'classic';
+  return fs.existsSync(path.join(projectRoot, '.yarnrc.yml')) ? 'berry' : 'classic';
+}
+
 function getExecutableName(commandName) {
   return process.platform === 'win32' ? `${commandName}.cmd` : commandName;
 }

@@ -40,6 +40,18 @@ npm install @blueprintr/core
 
 **Install** lists native add commands, or a snippet to paste where an ecosystem has no add command. Blueprintr never edits a manifest itself.
 
+**Manage** lists, checks, updates, installs and removes packages with the project's own package manager. `listManagers` reports the `actions` each one supports:
+
+| Managers                                                                                                              | Actions                                 |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| npm, pnpm, Yarn, Bun, Deno, pip, uv, Poetry, Pipenv, PDM, pixi, .NET CLI, Cargo, Go, Composer, Bundler, Dart, Flutter | list, outdated, update, install, remove |
+| conda, mamba, gem                                                                                                     | list, outdated, update, remove          |
+| Mix                                                                                                                   | list, outdated, update, install         |
+| `npx jsr`                                                                                                             | remove                                  |
+| Maven, Gradle, sbt, PackageReference, rebar3, R, renv, pak, cpanm, cpanfile, Clojure CLI, Leiningen, Cabal, Stack     | none yet                                |
+
+pip and the .NET CLI update one named package at a time. Yarn 2 and newer has no `outdated` command and also updates by name. An unsupported action is an error that says what to do instead.
+
 Every response is read live from the registry's own API, with a `User-Agent` that identifies Blueprintr. Nothing is cached and nothing is scraped.
 
 ## Entry points
@@ -48,17 +60,19 @@ Every response is read live from the registry's own API, with a `User-Agent` tha
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `@blueprintr/core/ecosystems`      | `listEcosystems`, `getEcosystem`, `searchEcosystems`, `resolveEcosystemIds`, `RegistryError`    |
 | `@blueprintr/core/install`         | `getInstallPlan`, `listInstallPlans`, `listManagers`, `parsePackageSpec`, `COMMAND_EXECUTABLES` |
+| `@blueprintr/core/actions`         | `getActionPlan`, `ACTIONS`                                                                      |
 | `@blueprintr/core/detect`          | `detectEcosystems`, `findProject`, `PROJECT_FILES`                                              |
 | `@blueprintr/core/http`            | `RegistryError`, `registryErrors`, `requestRegistry`                                            |
 | `@blueprintr/core/npm-registry`    | `searchNpmPackages`, `getNpmPackage`, `isNpmPackageSpec` (1.0 API, unchanged)                   |
 | `@blueprintr/core/project`         | `resolveProjectRoot`, `readPackageJson`, `validateProject` (1.0 API, unchanged)                 |
-| `@blueprintr/core/package-manager` | `detectPackageManager`, `getInstallCommand` (1.0 API, unchanged)                                |
+| `@blueprintr/core/package-manager` | `detectPackageManager`, `getInstallCommand` (1.0 API, unchanged), `detectYarnVariant`           |
 | `@blueprintr/core/catalog`         | Type-only catalog contract                                                                      |
 
 Type declarations ship next to each module (`*.d.ts`).
 
 ```js
 import { getEcosystem, searchEcosystems } from '@blueprintr/core/ecosystems';
+import { getActionPlan } from '@blueprintr/core/actions';
 import { getInstallPlan } from '@blueprintr/core/install';
 
 const crates = getEcosystem('crates');
@@ -68,6 +82,9 @@ const details = await crates.getPackage(first.name);
 
 const plan = getInstallPlan({ ecosystem: 'crates', name: details.name, version: details.version });
 // { kind: 'command', command: 'cargo', args: ['add', 'serde@1.0.230'], display: 'cargo add serde@1.0.230' }
+
+getActionPlan({ ecosystem: 'crates', action: 'remove', name: 'serde' });
+// { command: 'cargo', args: ['remove', 'serde'], display: 'cargo remove serde', successCodes: [0], ... }
 
 const { results } = await searchEcosystems('json', { ecosystems: 'npm,pypi,crates', size: 5 });
 // One entry per registry: { ecosystem, status: 'ok' | 'error' | 'timeout', packages, error? }
