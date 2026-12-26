@@ -1,5 +1,5 @@
 {
-  "name": "blueprintr-core",
+  "name": "@blueprintr/core",
   "version": "1.1.0",
   "description": "Package search, metadata and install plans for 16 registries across every major language: npm, JSR, PyPI, conda-forge, Maven Central, NuGet, crates.io, Go, Packagist, RubyGems, pub.dev, Hex, CRAN, CPAN, Clojars and Hackage",
   "keywords": [

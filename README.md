@@ -1,11 +1,11 @@
-# blueprintr-core
+# @blueprintr/core
 
 Shared logic for Blueprintr: package search, package metadata, project detection and install plans for 16 package registries. It is used by the [Blueprintr CLI](https://github.com/BlueprintrApp/blueprintr-cli) and the Blueprintr web server.
 
 Requires Node.js 22 or newer. No dependencies.
 
 ```sh
-npm install blueprintr-core
+npm install @blueprintr/core
 ```
 
 ## Registries
@@ -31,7 +31,7 @@ npm install blueprintr-core
 
 **Search** says what a registry's API supports. _keyword_ searches names and descriptions. _exact name_ means the registry offers no search API (PyPI, the Go module proxy) or none for other clients (pub.dev), so a search is a lookup of that exact name.
 
-**Order.** Results keep the registry's own order, with exact name matches first. Two registries let many publishers use the same name, and list them by upload time or alphabetically, so blueprintr-core orders those matches itself:
+**Order.** Results keep the registry's own order, with exact name matches first. Two registries let many publishers use the same name, and list them by upload time or alphabetically, so @blueprintr/core orders those matches itself:
 
 - Maven Central: by the number of releases in the repository, weighted towards a group named after the project (`com.google.code.gson:gson`).
 - JSR: the standard library (`@std`), then packages JSR features, then the number of releases.
@@ -44,22 +44,22 @@ Every response is read live from the registry's own API, with a `User-Agent` tha
 
 ## Entry points
 
-| Import                            | Purpose                                                                                         |
-| --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `blueprintr-core/ecosystems`      | `listEcosystems`, `getEcosystem`, `searchEcosystems`, `resolveEcosystemIds`, `RegistryError`    |
-| `blueprintr-core/install`         | `getInstallPlan`, `listInstallPlans`, `listManagers`, `parsePackageSpec`, `COMMAND_EXECUTABLES` |
-| `blueprintr-core/detect`          | `detectEcosystems`, `findProject`, `PROJECT_FILES`                                              |
-| `blueprintr-core/http`            | `RegistryError`, `registryErrors`, `requestRegistry`                                            |
-| `blueprintr-core/npm-registry`    | `searchNpmPackages`, `getNpmPackage`, `isNpmPackageSpec` (1.0 API, unchanged)                   |
-| `blueprintr-core/project`         | `resolveProjectRoot`, `readPackageJson`, `validateProject` (1.0 API, unchanged)                 |
-| `blueprintr-core/package-manager` | `detectPackageManager`, `getInstallCommand` (1.0 API, unchanged)                                |
-| `blueprintr-core/catalog`         | Type-only catalog contract                                                                      |
+| Import                             | Purpose                                                                                         |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `@blueprintr/core/ecosystems`      | `listEcosystems`, `getEcosystem`, `searchEcosystems`, `resolveEcosystemIds`, `RegistryError`    |
+| `@blueprintr/core/install`         | `getInstallPlan`, `listInstallPlans`, `listManagers`, `parsePackageSpec`, `COMMAND_EXECUTABLES` |
+| `@blueprintr/core/detect`          | `detectEcosystems`, `findProject`, `PROJECT_FILES`                                              |
+| `@blueprintr/core/http`            | `RegistryError`, `registryErrors`, `requestRegistry`                                            |
+| `@blueprintr/core/npm-registry`    | `searchNpmPackages`, `getNpmPackage`, `isNpmPackageSpec` (1.0 API, unchanged)                   |
+| `@blueprintr/core/project`         | `resolveProjectRoot`, `readPackageJson`, `validateProject` (1.0 API, unchanged)                 |
+| `@blueprintr/core/package-manager` | `detectPackageManager`, `getInstallCommand` (1.0 API, unchanged)                                |
+| `@blueprintr/core/catalog`         | Type-only catalog contract                                                                      |
 
 Type declarations ship next to each module (`*.d.ts`).
 
 ```js
-import { getEcosystem, searchEcosystems } from 'blueprintr-core/ecosystems';
-import { getInstallPlan } from 'blueprintr-core/install';
+import { getEcosystem, searchEcosystems } from '@blueprintr/core/ecosystems';
+import { getInstallPlan } from '@blueprintr/core/install';
 
 const crates = getEcosystem('crates');
 const [first] = await crates.search('serde', 5);
