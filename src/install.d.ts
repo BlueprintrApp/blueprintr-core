@@ -1,9 +1,13 @@
+import type { Action } from './actions.js';
+
 export interface ManagerDescriptor {
   id: string;
   label: string;
   kind: 'command' | 'snippet';
   /** Whether the manager can add a development-only dependency. */
   dev: boolean;
+  /** What it can do beyond adding a package; see getActionPlan. */
+  actions: Action[];
   /** Command managers: whether they must run inside a project of their ecosystem. */
   needsProject?: boolean;
   /** Snippet managers: where the snippet goes. */
