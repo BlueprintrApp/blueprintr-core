@@ -8,6 +8,7 @@
  *
  *   list, listAll      direct dependencies; everything they pull in (listAll defaults to list)
  *   update, updateAll  one package; every package
+ *   alsoNamedLike      another ecosystem whose package names it accepts
  *   audit, auditFile   its own command, and the file it needs; without a command of its own,
  *                      osv-scanner checks that file
  */
@@ -92,6 +93,8 @@ const bun = {
 
 const deno = {
   executable: 'deno',
+  // deno.json lists npm packages too, under their own names.
+  alsoNamedLike: 'npm',
   list: 'list --depth 0',
   listAll: 'list',
   outdated: 'outdated',

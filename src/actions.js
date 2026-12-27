@@ -23,7 +23,7 @@ const NAMED = { update: '', remove: 'remove', why: 'explain' };
 const badRequest = (message, code) => new RegistryError(message, 400, code);
 
 /** The package an action is about, or '' when it covers the whole project. */
-function actionName(ecosystem, action, name) {
+function actionName(ecosystem, commands, action, name) {
   if (!(action in NAMED)) return '';
   if (typeof name !== 'string' || !name.trim()) {
     if (NAMED[action]) throw badRequest(`Name the package to ${NAMED[action]}.`, 'NAME_REQUIRED');
@@ -35,6 +35,13 @@ function actionName(ecosystem, action, name) {
       `Give the package name without a version: ${spec.name}.`,
       'VERSION_NOT_ALLOWED',
     );
+  }
+  if (commands.alsoNamedLike && !ecosystem.isValidName(spec.name)) {
+    try {
+      return resolvePackageName(getEcosystem(commands.alsoNamedLike), name);
+    } catch {
+      // Neither kind of name: report it in the terms of the project's own ecosystem.
+    }
   }
   return resolvePackageName(ecosystem, name);
 }
@@ -109,8 +116,8 @@ export function getActionPlan({
       'UNSUPPORTED_ACTION',
     );
   }
-  const packageName = actionName(ecosystem, action, name);
   const commands = managerActions(ecosystem.id, manager.id, { yarn });
+  const packageName = actionName(ecosystem, commands, action, name);
   const key = action === 'update' && !packageName ? 'updateAll' : action;
   const { executable, command } = chooseCommand(commands, action, key, all);
   if (!command) throw unsupported(manager, commands, action, key, packageName);

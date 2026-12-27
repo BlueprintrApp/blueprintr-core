@@ -647,6 +647,19 @@ test('names are checked before a command exists', () => {
   rejects({ action: 'publish' }, 'UNSUPPORTED_ACTION');
 });
 
+test('a Deno project can hold npm packages as well as JSR ones', () => {
+  const display = (action, name) =>
+    getActionPlan({ ecosystem: 'jsr', manager: 'deno', action, name }).display;
+  assert.equal(display('why', 'minimist'), 'deno why minimist');
+  assert.equal(display('remove', 'mkdirp'), 'deno remove mkdirp');
+  assert.equal(display('update', '@types/node'), 'deno update @types/node');
+  assert.throws(() => display('remove', 'a b'), { code: 'INVALID_PACKAGE_NAME' });
+  assert.throws(
+    () => getActionPlan({ ecosystem: 'jsr', manager: 'jsr', action: 'remove', name: 'mkdirp' }),
+    { code: 'INVALID_PACKAGE_NAME' },
+  );
+});
+
 test('a name can never be read as an option', () => {
   for (const { id } of listEcosystems()) {
     for (const name of ['--global', '-g', '--all']) {
