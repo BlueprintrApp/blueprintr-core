@@ -1,0 +1,12 @@
+version: 2
+# Once a month and in groups: every pull request runs all checks, and this keeps the bill small.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: '06:00'
+      timezone: Asia/Kolkata
+    groups:
+      actions:
+        patterns: ['*']
