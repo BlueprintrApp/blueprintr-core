@@ -6,7 +6,7 @@
 
 <!-- Paste each command and its exact result. -->
 
-- [ ] `npm test`, `npm run pack:check`
+- [ ] `npm run check`
 - [ ] Focused tests added or updated for the changed behaviour
 
 ## Example

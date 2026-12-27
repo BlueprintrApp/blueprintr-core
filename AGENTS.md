@@ -20,11 +20,10 @@ Say what happens, in plain words and sentence case. An error says what went wron
 
 ## Checks
 
-Run these before pushing:
+Run this before pushing. The pre-push hook runs it too:
 
 ```sh
-npm test
-npm run pack:check
+npm run check
 ```
 
 Every pull request, and `main` after every merge, must pass `test (22)` and `test (24)`. Never get a green result by deleting, disabling or weakening a check or test.
