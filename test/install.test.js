@@ -204,7 +204,7 @@ test('every command argument passes the CLI allow-list, for every manager of eve
       }
     }
   }
-  assert.ok(COMMAND_EXECUTABLES.every((name) => /^[a-z]+$/.test(name)));
+  assert.ok(COMMAND_EXECUTABLES.every((name) => /^[a-z]+(?:-[a-z]+)*$/.test(name)));
 });
 
 test('a package page gets one plan per manager', () => {

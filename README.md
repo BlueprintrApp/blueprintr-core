@@ -40,15 +40,22 @@ npm install @blueprintr/core
 
 **Install** lists native add commands, or a snippet to paste where an ecosystem has no add command. Blueprintr never edits a manifest itself.
 
-**Manage** lists, checks, updates, installs and removes packages with the project's own package manager. `listManagers` reports the `actions` each one supports:
+**Manage** lists, checks, updates, installs, removes, audits and explains packages with the project's own package manager. `listManagers` reports the `actions` each one supports:
 
-| Managers                                                                                                              | Actions                                 |
-| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| npm, pnpm, Yarn, Bun, Deno, pip, uv, Poetry, Pipenv, PDM, pixi, .NET CLI, Cargo, Go, Composer, Bundler, Dart, Flutter | list, outdated, update, install, remove |
-| conda, mamba, gem                                                                                                     | list, outdated, update, remove          |
-| Mix                                                                                                                   | list, outdated, update, install         |
-| `npx jsr`                                                                                                             | remove                                  |
-| Maven, Gradle, sbt, PackageReference, rebar3, R, renv, pak, cpanm, cpanfile, Clojure CLI, Leiningen, Cabal, Stack     | none yet                                |
+| Managers                                                                                     | list, outdated, update | install | remove | audit       | why |
+| -------------------------------------------------------------------------------------------- | ---------------------- | ------- | ------ | ----------- | --- |
+| npm, pnpm, Yarn, Bun, Deno, uv, Composer, .NET CLI                                           | yes                    | yes     | yes    | own command | yes |
+| pip, Poetry, Pipenv, PDM, Cargo, Go, Bundler                                                 | yes                    | yes     | yes    | osv-scanner | yes |
+| Dart, Flutter                                                                                | yes                    | yes     | yes    | osv-scanner | no  |
+| Mix                                                                                          | yes                    | yes     | no     | own command | yes |
+| pixi                                                                                         | yes                    | yes     | yes    | no          | yes |
+| gem                                                                                          | yes                    | no      | yes    | no          | yes |
+| conda, mamba                                                                                 | yes                    | no      | yes    | no          | no  |
+| `npx jsr`                                                                                    | no                     | no      | yes    | no          | no  |
+| Gradle, renv, Cabal                                                                          | no                     | no      | no     | osv-scanner | no  |
+| Maven, Stack, sbt, PackageReference, rebar3, R, pak, cpanm, cpanfile, Clojure CLI, Leiningen | no                     | no      | no     | no          | no  |
+
+An audit plan carries what is needed to read its result correctly. The .NET CLI exits with 0 even when it finds vulnerable packages (`problemText`), and osv-scanner cannot check pip requirements without exact versions (`snapshot`). Maven and Stack have no audit, because osv-scanner would skip some of their packages and still report that all is well.
 
 pip and the .NET CLI update one named package at a time. Yarn 2 and newer has no `outdated` command and also updates by name. An unsupported action is an error that says what to do instead.
 
@@ -61,6 +68,7 @@ Every response is read live from the registry's own API, with a `User-Agent` tha
 | `@blueprintr/core/ecosystems`      | `listEcosystems`, `getEcosystem`, `searchEcosystems`, `resolveEcosystemIds`, `RegistryError`    |
 | `@blueprintr/core/install`         | `getInstallPlan`, `listInstallPlans`, `listManagers`, `parsePackageSpec`, `COMMAND_EXECUTABLES` |
 | `@blueprintr/core/actions`         | `getActionPlan`, `ACTIONS`                                                                      |
+| `@blueprintr/core/managers`        | `getManagerFacts`, `OSV_SCANNER`                                                                |
 | `@blueprintr/core/detect`          | `detectEcosystems`, `findProject`, `PROJECT_FILES`                                              |
 | `@blueprintr/core/http`            | `RegistryError`, `registryErrors`, `requestRegistry`                                            |
 | `@blueprintr/core/npm-registry`    | `searchNpmPackages`, `getNpmPackage`, `isNpmPackageSpec` (1.0 API, unchanged)                   |

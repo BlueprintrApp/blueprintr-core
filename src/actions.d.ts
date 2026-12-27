@@ -1,4 +1,4 @@
-export type Action = 'list' | 'outdated' | 'update' | 'install' | 'remove';
+export type Action = 'list' | 'outdated' | 'update' | 'install' | 'remove' | 'audit' | 'why';
 
 export const ACTIONS: readonly Action[];
 
@@ -18,13 +18,28 @@ export interface ActionPlan {
   successCodes: readonly number[];
   /** A file that must exist in the project folder for the command to work. */
   requiresFile?: string;
+  /** How to create requiresFile. */
+  requiresFileHint?: string;
+  /** The program that runs: the manager's label, or osv-scanner for managers without an audit. */
+  toolLabel: string;
+  /** Where to get that program. */
+  installUrl: string;
+  /** Audit: output that contains this text means a problem, even when the exit code is 0. */
+  problemText?: string;
+  /** Why: no output means that the package is not in the project. */
+  emptyMeansAbsent?: true;
+  /**
+   * Audit: run this first, save its output as `file` in an empty folder, and run the plan
+   * there. Without it, the plan runs in the project folder.
+   */
+  snapshot?: { command: string; args: string[]; file: string };
 }
 
 export function getActionPlan(request: {
   ecosystem: string;
   manager?: string;
   action: Action;
-  /** The package to update or remove, without a version. */
+  /** The package to update, remove or explain, without a version. */
   name?: string;
   /** With list: include everything the direct dependencies pull in, where the tool can. */
   all?: boolean;

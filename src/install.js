@@ -180,15 +180,9 @@ const MANAGERS = {
     ]),
   ],
   go: [
-    command(
-      'go',
-      'go get',
-      'go',
-      ({ name, version }) => ['get', `${name}@${version || 'latest'}`],
-      {
-        dev: false,
-      },
-    ),
+    command('go', 'Go', 'go', ({ name, version }) => ['get', `${name}@${version || 'latest'}`], {
+      dev: false,
+    }),
   ],
   packagist: [
     command('composer', 'Composer', 'composer', ({ name, version, dev }) => [
