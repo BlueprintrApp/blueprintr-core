@@ -1,6 +1,6 @@
 {
   "name": "@blueprintr/core",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Package search, metadata and install plans for 16 registries across every major language: npm, JSR, PyPI, conda-forge, Maven Central, NuGet, crates.io, Go, Packagist, RubyGems, pub.dev, Hex, CRAN, CPAN, Clojars and Hackage",
   "keywords": [
     "package-search",
@@ -52,6 +52,11 @@
       "types": "./src/actions.d.ts",
       "import": "./src/actions.js",
       "default": "./src/actions.js"
+    },
+    "./managers": {
+      "types": "./src/managers.d.ts",
+      "import": "./src/managers.js",
+      "default": "./src/managers.js"
     },
     "./detect": {
       "types": "./src/detect.d.ts",

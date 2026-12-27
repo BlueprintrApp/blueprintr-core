@@ -1,5 +1,6 @@
 /**
- * What each package manager runs to list, check, update, install and remove packages.
+ * What each package manager runs to list, check, update, install, remove, audit and explain
+ * packages.
  *
  * Commands are written as they are typed. They are split at the spaces first, and only then is
  * {name} replaced, so a name always stays inside one argument. An action that is not listed has
@@ -7,7 +8,11 @@
  *
  *   list, listAll      direct dependencies; everything they pull in (listAll defaults to list)
  *   update, updateAll  one package; every package
+ *   audit, auditFile   its own command; or, without one, the file that osv-scanner checks
  */
+
+/** How `blueprintr install` creates a missing lockfile. */
+const INSTALL_HINT = 'Create it with "blueprintr install".';
 
 /** Exit code 1 from these commands means that newer versions exist, not that they failed. */
 const UPDATES_EXIST = [0, 1];
@@ -22,6 +27,8 @@ const npm = {
   updateAll: 'update',
   install: 'install',
   remove: 'uninstall {name}',
+  audit: 'audit',
+  why: 'explain {name}',
 };
 
 const pnpm = {
@@ -34,6 +41,9 @@ const pnpm = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  audit: 'audit',
+  why: 'why {name}',
+  whyEmptyMeansAbsent: true,
 };
 
 const yarnClassic = {
@@ -46,6 +56,8 @@ const yarnClassic = {
   updateAll: 'upgrade',
   install: 'install',
   remove: 'remove {name}',
+  audit: 'audit',
+  why: 'why {name}',
 };
 
 const chooseInteractively = () =>
@@ -58,6 +70,9 @@ const yarnBerry = {
   update: 'up {name}',
   install: 'install',
   remove: 'remove {name}',
+  audit: 'npm audit --all --recursive',
+  why: 'why {name} --recursive',
+  whyEmptyMeansAbsent: true,
   instead: { outdated: chooseInteractively, updateAll: chooseInteractively },
 };
 
@@ -70,6 +85,8 @@ const bun = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  audit: 'audit',
+  why: 'why {name}',
 };
 
 const deno = {
@@ -81,6 +98,8 @@ const deno = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  audit: 'audit',
+  why: 'why {name}',
 };
 
 const managedByNpm = () => 'JSR packages in package.json are managed by npm. Use --ecosystem npm.';
@@ -94,6 +113,8 @@ const jsr = {
     update: managedByNpm,
     updateAll: managedByNpm,
     install: managedByNpm,
+    audit: managedByNpm,
+    why: managedByNpm,
   },
 };
 
@@ -106,6 +127,11 @@ const pip = {
   installFile: 'requirements.txt',
   // Without --yes, pip asks a question and fails outside a terminal.
   remove: '-m pip uninstall --yes {name}',
+  // requirements.txt may name packages without a version. osv-scanner cannot check those, and
+  // still reports that all is well, so it gets the exact versions that are installed.
+  auditFile: 'requirements.txt',
+  auditSnapshot: '-m pip list --format=freeze --exclude pip',
+  why: '-m pip show {name}',
   instead: {
     updateAll: () => 'pip cannot update everything at once. Name the package to update.',
   },
@@ -120,6 +146,9 @@ const uv = {
   updateAll: 'sync --upgrade',
   install: 'sync',
   remove: 'remove {name}',
+  audit: 'audit',
+  why: 'tree --invert --package {name}',
+  whyEmptyMeansAbsent: true,
 };
 
 const poetry = {
@@ -131,6 +160,9 @@ const poetry = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  auditFile: 'poetry.lock',
+  auditFileHint: INSTALL_HINT,
+  why: 'show {name}',
 };
 
 const pipenv = {
@@ -141,6 +173,10 @@ const pipenv = {
   updateAll: 'update',
   install: 'install',
   remove: 'uninstall {name}',
+  // `pipenv audit` stops to ask whether it may install pip-audit.
+  auditFile: 'Pipfile.lock',
+  auditFileHint: INSTALL_HINT,
+  why: 'graph --reverse',
 };
 
 const pdm = {
@@ -151,6 +187,10 @@ const pdm = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  auditFile: 'pdm.lock',
+  auditFileHint: INSTALL_HINT,
+  why: 'list --tree --reverse {name}',
+  whyEmptyMeansAbsent: true,
 };
 
 const conda = (executable) => ({
@@ -171,6 +211,7 @@ const pixi = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  why: 'tree --invert {name}',
 };
 
 const dotnet = {
@@ -181,6 +222,10 @@ const dotnet = {
   update: 'add package {name}',
   install: 'restore',
   remove: 'remove package {name}',
+  audit: 'list package --vulnerable --include-transitive',
+  // It exits with 0 even when it lists vulnerable packages, each with a link to its advisory.
+  auditProblemText: 'https://github.com/advisories/',
+  why: 'nuget why {name}',
   instead: {
     updateAll: () =>
       'Name the package to update, or run "dotnet package update" (.NET 10 SDK or newer).',
@@ -196,6 +241,9 @@ const cargo = {
   updateAll: 'update',
   install: 'fetch',
   remove: 'remove {name}',
+  auditFile: 'Cargo.lock',
+  auditFileHint: INSTALL_HINT,
+  why: 'tree --invert {name}',
 };
 
 const go = {
@@ -206,6 +254,8 @@ const go = {
   updateAll: 'get -u ./...',
   install: 'mod download',
   remove: 'get {name}@none',
+  auditFile: 'go.mod',
+  why: 'mod why -m {name}',
 };
 
 const composer = {
@@ -217,6 +267,8 @@ const composer = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  audit: 'audit',
+  why: 'why {name}',
 };
 
 const bundler = {
@@ -228,6 +280,9 @@ const bundler = {
   updateAll: 'update --all',
   install: 'install',
   remove: 'remove {name}',
+  auditFile: 'Gemfile.lock',
+  auditFileHint: INSTALL_HINT,
+  why: 'info {name}',
 };
 
 const gem = {
@@ -239,9 +294,10 @@ const gem = {
   // With several versions installed, gem asks which one. Outside a terminal it then removes
   // nothing and still reports success, so every version is named up front.
   remove: 'uninstall {name} --all --executables',
+  why: 'dependency {name} --reverse-dependencies',
 };
 
-const pub = (executable) => ({
+const pub = (executable, label) => ({
   executable,
   list: 'pub deps -s compact',
   outdated: 'pub outdated',
@@ -249,6 +305,12 @@ const pub = (executable) => ({
   updateAll: 'pub upgrade',
   install: 'pub get',
   remove: 'pub remove {name}',
+  auditFile: 'pubspec.lock',
+  auditFileHint: INSTALL_HINT,
+  instead: {
+    why: (name) =>
+      `${label} has no why command. Run "${executable} pub deps" and look for ${name}.`,
+  },
 });
 
 const mix = {
@@ -260,6 +322,10 @@ const mix = {
   update: 'deps.update {name}',
   updateAll: 'deps.update --all',
   install: 'deps.get',
+  audit: 'hex.audit',
+  // Lists who requires the package, and whether they allow its newest version.
+  why: 'hex.outdated {name}',
+  whyCodes: UPDATES_EXIST,
   instead: {
     remove: () =>
       'Mix has no remove command. Delete the dependency from mix.exs, then run "mix deps.clean --unused --unlock".',
@@ -272,22 +338,40 @@ const inConsole = (label, call) => ({
   },
 });
 
+const gradle = {
+  auditFile: 'gradle.lockfile',
+  auditFileHint:
+    'Turn on dependency locking in the build file, then create it with "gradle dependencies --write-locks".',
+};
+
 const MANAGER_ACTIONS = {
   npm: { npm, pnpm, yarn: yarnClassic, bun },
   jsr: { deno, jsr },
   pypi: { pip, uv, poetry, pipenv, pdm },
   conda: { conda: conda('conda'), mamba: conda('mamba'), pixi },
+  maven: { maven: { auditFile: 'pom.xml' }, gradle, 'gradle-kotlin': gradle },
   nuget: { dotnet },
   crates: { cargo },
   go: { go },
   packagist: { composer },
   rubygems: { bundler, gem },
-  pub: { dart: pub('dart'), flutter: pub('flutter') },
+  pub: { dart: pub('dart', 'Dart'), flutter: pub('flutter', 'Flutter') },
   hex: { mix },
   cran: {
     r: inConsole('R', 'remove.packages'),
-    renv: inConsole('renv', 'renv::remove'),
+    renv: {
+      ...inConsole('renv', 'renv::remove'),
+      auditFile: 'renv.lock',
+      auditFileHint: 'Create it with renv::snapshot() in the R console.',
+    },
     pak: inConsole('pak', 'pak::pkg_remove'),
+  },
+  hackage: {
+    cabal: {
+      auditFile: 'cabal.project.freeze',
+      auditFileHint: 'Create it with "cabal freeze".',
+    },
+    stack: { auditFile: 'stack.yaml.lock', auditFileHint: 'Create it with "stack build".' },
   },
   cpan: {
     cpanm: {
@@ -299,7 +383,21 @@ const MANAGER_ACTIONS = {
   },
 };
 
-export const ACTIONS = Object.freeze(['list', 'outdated', 'update', 'install', 'remove']);
+export const ACTIONS = Object.freeze([
+  'list',
+  'outdated',
+  'update',
+  'install',
+  'remove',
+  'audit',
+  'why',
+]);
+
+/** Checks the packages of managers that have no audit command of their own. */
+export const OSV_SCANNER = Object.freeze({
+  executable: 'osv-scanner',
+  installUrl: 'https://google.github.io/osv-scanner/installation/',
+});
 
 /** One manager's commands; empty when it has none. Yarn 2 and newer has its own set. */
 export function managerActions(ecosystemId, managerId, { yarn } = {}) {
@@ -310,15 +408,16 @@ export function managerActions(ecosystemId, managerId, { yarn } = {}) {
 /** The actions one manager supports, in the order of ACTIONS. */
 export function supportedActions(ecosystemId, managerId) {
   const commands = managerActions(ecosystemId, managerId);
-  return ACTIONS.filter((action) => commands[action]);
+  return ACTIONS.filter((action) => commands[action] || (action === 'audit' && commands.auditFile));
 }
 
 /** Every executable the commands above start. */
 export const ACTION_EXECUTABLES = Object.freeze([
-  ...new Set(
-    Object.values(MANAGER_ACTIONS)
+  ...new Set([
+    ...Object.values(MANAGER_ACTIONS)
       .flatMap((managers) => Object.values(managers))
       .map((commands) => commands.executable)
       .filter(Boolean),
-  ),
+    OSV_SCANNER.executable,
+  ]),
 ]);

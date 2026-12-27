@@ -307,6 +307,52 @@ const COMMANDS = [
   ],
 ];
 
+const osv = (file) => `osv-scanner scan source --lockfile ${file}`;
+
+/** The same for audit and why, by ecosystem, manager and Yarn variant. */
+const CHECKS = {
+  'npm/npm': { audit: 'npm audit', why: 'npm explain react' },
+  'npm/pnpm': { audit: 'pnpm audit', why: 'pnpm why react' },
+  'npm/yarn': { audit: 'yarn audit', why: 'yarn why react' },
+  'npm/yarn/berry': {
+    audit: 'yarn npm audit --all --recursive',
+    why: 'yarn why react --recursive',
+  },
+  'npm/bun': { audit: 'bun audit', why: 'bun why react' },
+  'jsr/deno': { audit: 'deno audit', why: 'deno why @std/path' },
+  'pypi/pip': { audit: osv('requirements.txt'), why: 'python -m pip show requests' },
+  'pypi/uv': { audit: 'uv audit', why: 'uv tree --invert --package requests' },
+  'pypi/poetry': { audit: osv('poetry.lock'), why: 'poetry show requests' },
+  'pypi/pipenv': { audit: osv('Pipfile.lock'), why: 'pipenv graph --reverse' },
+  'pypi/pdm': { audit: osv('pdm.lock'), why: 'pdm list --tree --reverse requests' },
+  'conda/pixi': { why: 'pixi tree --invert numpy' },
+  'nuget/dotnet': {
+    audit: 'dotnet list package --vulnerable --include-transitive',
+    why: 'dotnet nuget why Serilog',
+  },
+  'crates/cargo': { audit: osv('Cargo.lock'), why: 'cargo tree --invert serde' },
+  'go/go': { audit: osv('go.mod'), why: 'go mod why -m github.com/gorilla/mux' },
+  'packagist/composer': { audit: 'composer audit', why: 'composer why monolog/monolog' },
+  'rubygems/bundler': { audit: osv('Gemfile.lock'), why: 'bundle info rails' },
+  'rubygems/gem': { why: 'gem dependency rails --reverse-dependencies' },
+  'pub/dart': { audit: osv('pubspec.lock') },
+  'pub/flutter': { audit: osv('pubspec.lock') },
+  'hex/mix': { audit: 'mix hex.audit', why: 'mix hex.outdated jason' },
+};
+for (const row of COMMANDS) {
+  Object.assign(row[3], CHECKS[[row[0], row[1], row[4]].filter(Boolean).join('/')]);
+}
+for (const [ecosystem, manager, name, file] of [
+  ['maven', 'maven', 'junit:junit', 'pom.xml'],
+  ['maven', 'gradle', 'junit:junit', 'gradle.lockfile'],
+  ['maven', 'gradle-kotlin', 'junit:junit', 'gradle.lockfile'],
+  ['cran', 'renv', 'dplyr', 'renv.lock'],
+  ['hackage', 'cabal', 'aeson', 'cabal.project.freeze'],
+  ['hackage', 'stack', 'aeson', 'stack.yaml.lock'],
+]) {
+  COMMANDS.push([ecosystem, manager, name, { audit: osv(file) }]);
+}
+
 const REQUESTS = {
   list: { action: 'list' },
   all: { action: 'list', all: true },
@@ -315,6 +361,8 @@ const REQUESTS = {
   updateAll: { action: 'update' },
   install: { action: 'install' },
   remove: { action: 'remove', named: true },
+  audit: { action: 'audit' },
+  why: { action: 'why', named: true },
 };
 
 const request = (ecosystem, manager, name, key, yarn) => {
@@ -355,11 +403,13 @@ test('a plan carries what the CLI needs to run it', () => {
       args: ['remove', 'requests'],
       display: 'uv remove requests',
       successCodes: [0],
+      toolLabel: 'uv',
+      installUrl: 'https://docs.astral.sh/uv/getting-started/installation/',
     },
   );
 });
 
-test('only outdated accepts exit code 1, and only where it means that updates exist', () => {
+test('exit code 1 is accepted only where it means that updates exist', () => {
   const accepting = [];
   for (const [ecosystem, manager, name, commands, yarn] of COMMANDS) {
     for (const key of Object.keys(commands)) {
@@ -374,6 +424,7 @@ test('only outdated accepts exit code 1, and only where it means that updates ex
     'yarn outdated',
     'bundler outdated',
     'mix outdated',
+    'mix why',
   ]);
 });
 
@@ -497,6 +548,77 @@ test('unsupported actions say what to do instead', () => {
   }
 });
 
+test('a check that is not possible says so', () => {
+  const fails = (ecosystem, manager, action, message) =>
+    assert.throws(() => getActionPlan({ ecosystem, manager, action, name: 'http' }), {
+      code: 'ACTION_UNSUPPORTED',
+      message,
+    });
+  fails(
+    'conda',
+    'conda',
+    'audit',
+    'Blueprintr cannot check for known security problems with conda yet.',
+  );
+  fails(
+    'conda',
+    'conda',
+    'why',
+    'Blueprintr cannot explain why a package is there with conda yet.',
+  );
+  fails(
+    'pub',
+    'flutter',
+    'why',
+    'Flutter has no why command. Run "flutter pub deps" and look for http.',
+  );
+  const npm = 'JSR packages in package.json are managed by npm. Use --ecosystem npm.';
+  fails('jsr', 'jsr', 'audit', npm);
+  assert.throws(
+    () => getActionPlan({ ecosystem: 'jsr', manager: 'jsr', action: 'why', name: '@std/path' }),
+    { message: npm },
+  );
+});
+
+test('tools with no audit of their own are checked by osv-scanner', () => {
+  const cargo = getActionPlan({ ecosystem: 'crates', action: 'audit' });
+  assert.equal(cargo.managerLabel, 'Cargo');
+  assert.equal(cargo.toolLabel, 'osv-scanner');
+  assert.equal(cargo.installUrl, 'https://google.github.io/osv-scanner/installation/');
+  assert.equal(cargo.requiresFile, 'Cargo.lock');
+  assert.equal(cargo.requiresFileHint, 'Create it with "blueprintr install".');
+
+  const hint = (ecosystem, manager) =>
+    getActionPlan({ ecosystem, manager, action: 'audit' }).requiresFileHint;
+  assert.match(hint('maven', 'gradle'), /gradle dependencies --write-locks/);
+  assert.match(hint('cran', 'renv'), /renv::snapshot\(\)/);
+  assert.match(hint('hackage', 'cabal'), /cabal freeze/);
+  assert.match(hint('hackage', 'stack'), /stack build/);
+});
+
+test('pip is checked by what is installed, because requirements may name no version', () => {
+  const plan = getActionPlan({ ecosystem: 'pypi', manager: 'pip', action: 'audit' });
+  assert.deepEqual(plan.snapshot, {
+    command: 'python',
+    args: ['-m', 'pip', 'list', '--format=freeze', '--exclude', 'pip'],
+    file: 'requirements.txt',
+  });
+  assert.equal(plan.requiresFile, undefined);
+});
+
+test('plans mark the tools whose exit code does not tell the whole story', () => {
+  const dotnet = getActionPlan({ ecosystem: 'nuget', action: 'audit' });
+  assert.equal(dotnet.problemText, 'https://github.com/advisories/');
+
+  const silent = [];
+  for (const [ecosystem, manager, name, commands, yarn] of COMMANDS) {
+    if (!commands.why) continue;
+    const plan = getActionPlan(request(ecosystem, manager, name, 'why', yarn));
+    if (plan.emptyMeansAbsent) silent.push(yarn ?? manager);
+  }
+  assert.deepEqual(silent, ['pnpm', 'berry', 'uv', 'pdm']);
+});
+
 test('names are checked before a command exists', () => {
   const rejects = (fields, code, message) =>
     assert.throws(() => getActionPlan({ ecosystem: 'npm', ...fields }), {
@@ -504,7 +626,7 @@ test('names are checked before a command exists', () => {
       code,
       ...(message ? { message } : {}),
     });
-  for (const action of ['remove', 'update']) {
+  for (const action of ['remove', 'update', 'why']) {
     rejects(
       { action, name: 'react@18' },
       'VERSION_NOT_ALLOWED',
@@ -513,6 +635,7 @@ test('names are checked before a command exists', () => {
     rejects({ action, name: 'react && rm' }, 'INVALID_PACKAGE_NAME');
   }
   rejects({ action: 'remove' }, 'NAME_REQUIRED', 'Name the package to remove.');
+  rejects({ action: 'why' }, 'NAME_REQUIRED', 'Name the package to explain.');
   rejects({ action: 'publish' }, 'UNSUPPORTED_ACTION');
 });
 
@@ -548,9 +671,17 @@ test('managers report the actions they support', () => {
   const actions = (ecosystem, id) =>
     listManagers(ecosystem).find((entry) => entry.id === id).actions;
   assert.deepEqual(actions('npm', 'npm'), [...ACTIONS]);
-  assert.deepEqual(actions('hex', 'mix'), ['list', 'outdated', 'update', 'install']);
+  assert.deepEqual(actions('hex', 'mix'), [
+    'list',
+    'outdated',
+    'update',
+    'install',
+    'audit',
+    'why',
+  ]);
   assert.deepEqual(actions('jsr', 'jsr'), ['remove']);
-  assert.deepEqual(actions('maven', 'maven'), []);
+  assert.deepEqual(actions('maven', 'maven'), ['audit']);
+  assert.deepEqual(actions('maven', 'sbt'), []);
 });
 
 test('Yarn 2 and newer is recognised by its version or its settings file', () => {
