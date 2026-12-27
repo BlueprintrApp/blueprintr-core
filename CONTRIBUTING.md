@@ -7,6 +7,7 @@ This repository holds what the [website](https://github.com/BlueprintrApp/bluepr
 Use Node.js 22 or newer.
 
 ```sh
+bash scripts/install-hooks.bash   # commit messages, secret files, and all checks before a push
 npm test
 ```
 
@@ -25,11 +26,10 @@ npm test
 ## Check before pushing
 
 ```sh
-npm test
-npm run pack:check
+npm run check
 ```
 
-CI runs them again. Do not skip or delete a test to get a green result.
+The pre-push hook runs the same command, and CI repeats the checks. Do not skip or delete a test to get a green result.
 
 ## Pull request
 

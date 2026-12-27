@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+subject="$(head -n 1 "${1:?Git must pass the commit message file}")"
+pattern='^(feat|fix|perf|refactor|test|build|ci|docs|style|chore|revert)(\([[:alnum:]._/-]+\))?!?: .{1,72}$'
+
+# Git writes these two itself, for a merge and a revert.
+if [[ "$subject" == 'Merge '* || "$subject" == 'Revert "'* ]]; then
+  exit 0
+fi
+if ! [[ "$subject" =~ $pattern ]]; then
+  printf 'Use a commit subject such as "fix: describe the change", with at most 72 characters after the colon.\n' >&2
+  exit 1
+fi
