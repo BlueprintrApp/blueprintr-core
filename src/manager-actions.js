@@ -8,7 +8,8 @@
  *
  *   list, listAll      direct dependencies; everything they pull in (listAll defaults to list)
  *   update, updateAll  one package; every package
- *   audit, auditFile   its own command; or, without one, the file that osv-scanner checks
+ *   audit, auditFile   its own command, and the file it needs; without a command of its own,
+ *                      osv-scanner checks that file
  */
 
 /** How `blueprintr install` creates a missing lockfile. */
@@ -98,7 +99,10 @@ const deno = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
+  // Without a lockfile it checks nothing, and still reports that all is well.
   audit: 'audit',
+  auditFile: 'deno.lock',
+  auditFileHint: INSTALL_HINT,
   why: 'why {name}',
 };
 
@@ -267,7 +271,10 @@ const composer = {
   updateAll: 'update',
   install: 'install',
   remove: 'remove {name}',
-  audit: 'audit',
+  // Without --locked it checks what is installed, and passes when that is nothing.
+  audit: 'audit --locked',
+  auditFile: 'composer.lock',
+  auditFileHint: INSTALL_HINT,
   why: 'why {name}',
 };
 
@@ -349,7 +356,9 @@ const MANAGER_ACTIONS = {
   jsr: { deno, jsr },
   pypi: { pip, uv, poetry, pipenv, pdm },
   conda: { conda: conda('conda'), mamba: conda('mamba'), pixi },
-  maven: { maven: { auditFile: 'pom.xml' }, gradle, 'gradle-kotlin': gradle },
+  // Maven and Stack have no audit on purpose. osv-scanner skips the versions that a pom.xml
+  // inherits and the packages of a Stack snapshot, and still reports that all is well.
+  maven: { gradle, 'gradle-kotlin': gradle },
   nuget: { dotnet },
   crates: { cargo },
   go: { go },
@@ -371,7 +380,6 @@ const MANAGER_ACTIONS = {
       auditFile: 'cabal.project.freeze',
       auditFileHint: 'Create it with "cabal freeze".',
     },
-    stack: { auditFile: 'stack.yaml.lock', auditFileHint: 'Create it with "stack build".' },
   },
   cpan: {
     cpanm: {

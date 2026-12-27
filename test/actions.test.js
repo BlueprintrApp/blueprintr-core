@@ -332,7 +332,7 @@ const CHECKS = {
   },
   'crates/cargo': { audit: osv('Cargo.lock'), why: 'cargo tree --invert serde' },
   'go/go': { audit: osv('go.mod'), why: 'go mod why -m github.com/gorilla/mux' },
-  'packagist/composer': { audit: 'composer audit', why: 'composer why monolog/monolog' },
+  'packagist/composer': { audit: 'composer audit --locked', why: 'composer why monolog/monolog' },
   'rubygems/bundler': { audit: osv('Gemfile.lock'), why: 'bundle info rails' },
   'rubygems/gem': { why: 'gem dependency rails --reverse-dependencies' },
   'pub/dart': { audit: osv('pubspec.lock') },
@@ -343,12 +343,10 @@ for (const row of COMMANDS) {
   Object.assign(row[3], CHECKS[[row[0], row[1], row[4]].filter(Boolean).join('/')]);
 }
 for (const [ecosystem, manager, name, file] of [
-  ['maven', 'maven', 'junit:junit', 'pom.xml'],
   ['maven', 'gradle', 'junit:junit', 'gradle.lockfile'],
   ['maven', 'gradle-kotlin', 'junit:junit', 'gradle.lockfile'],
   ['cran', 'renv', 'dplyr', 'renv.lock'],
   ['hackage', 'cabal', 'aeson', 'cabal.project.freeze'],
-  ['hackage', 'stack', 'aeson', 'stack.yaml.lock'],
 ]) {
   COMMANDS.push([ecosystem, manager, name, { audit: osv(file) }]);
 }
@@ -593,7 +591,17 @@ test('tools with no audit of their own are checked by osv-scanner', () => {
   assert.match(hint('maven', 'gradle'), /gradle dependencies --write-locks/);
   assert.match(hint('cran', 'renv'), /renv::snapshot\(\)/);
   assert.match(hint('hackage', 'cabal'), /cabal freeze/);
-  assert.match(hint('hackage', 'stack'), /stack build/);
+});
+
+test('audits that pass when nothing is installed need their lockfile', () => {
+  for (const [ecosystem, manager, file] of [
+    ['jsr', 'deno', 'deno.lock'],
+    ['packagist', 'composer', 'composer.lock'],
+  ]) {
+    const plan = getActionPlan({ ecosystem, manager, action: 'audit' });
+    assert.equal(plan.requiresFile, file);
+    assert.equal(plan.toolLabel, plan.managerLabel);
+  }
 });
 
 test('pip is checked by what is installed, because requirements may name no version', () => {
@@ -680,8 +688,11 @@ test('managers report the actions they support', () => {
     'why',
   ]);
   assert.deepEqual(actions('jsr', 'jsr'), ['remove']);
-  assert.deepEqual(actions('maven', 'maven'), ['audit']);
-  assert.deepEqual(actions('maven', 'sbt'), []);
+  // osv-scanner skips versions that a pom.xml inherits, and packages of a Stack snapshot, and
+  // still reports that all is well. No audit is better than a wrong one.
+  assert.deepEqual(actions('maven', 'maven'), []);
+  assert.deepEqual(actions('hackage', 'stack'), []);
+  assert.deepEqual(actions('maven', 'gradle'), ['audit']);
 });
 
 test('Yarn 2 and newer is recognised by its version or its settings file', () => {

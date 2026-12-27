@@ -42,20 +42,20 @@ npm install @blueprintr/core
 
 **Manage** lists, checks, updates, installs, removes, audits and explains packages with the project's own package manager. `listManagers` reports the `actions` each one supports:
 
-| Managers                                                                       | list, outdated, update | install | remove | audit       | why |
-| ------------------------------------------------------------------------------ | ---------------------- | ------- | ------ | ----------- | --- |
-| npm, pnpm, Yarn, Bun, Deno, uv, Composer, .NET CLI                             | yes                    | yes     | yes    | own command | yes |
-| pip, Poetry, Pipenv, PDM, Cargo, Go, Bundler                                   | yes                    | yes     | yes    | osv-scanner | yes |
-| Dart, Flutter                                                                  | yes                    | yes     | yes    | osv-scanner | no  |
-| Mix                                                                            | yes                    | yes     | no     | own command | yes |
-| pixi                                                                           | yes                    | yes     | yes    | no          | yes |
-| gem                                                                            | yes                    | no      | yes    | no          | yes |
-| conda, mamba                                                                   | yes                    | no      | yes    | no          | no  |
-| `npx jsr`                                                                      | no                     | no      | yes    | no          | no  |
-| Maven, Gradle, renv, Cabal, Stack                                              | no                     | no      | no     | osv-scanner | no  |
-| sbt, PackageReference, rebar3, R, pak, cpanm, cpanfile, Clojure CLI, Leiningen | no                     | no      | no     | no          | no  |
+| Managers                                                                                     | list, outdated, update | install | remove | audit       | why |
+| -------------------------------------------------------------------------------------------- | ---------------------- | ------- | ------ | ----------- | --- |
+| npm, pnpm, Yarn, Bun, Deno, uv, Composer, .NET CLI                                           | yes                    | yes     | yes    | own command | yes |
+| pip, Poetry, Pipenv, PDM, Cargo, Go, Bundler                                                 | yes                    | yes     | yes    | osv-scanner | yes |
+| Dart, Flutter                                                                                | yes                    | yes     | yes    | osv-scanner | no  |
+| Mix                                                                                          | yes                    | yes     | no     | own command | yes |
+| pixi                                                                                         | yes                    | yes     | yes    | no          | yes |
+| gem                                                                                          | yes                    | no      | yes    | no          | yes |
+| conda, mamba                                                                                 | yes                    | no      | yes    | no          | no  |
+| `npx jsr`                                                                                    | no                     | no      | yes    | no          | no  |
+| Gradle, renv, Cabal                                                                          | no                     | no      | no     | osv-scanner | no  |
+| Maven, Stack, sbt, PackageReference, rebar3, R, pak, cpanm, cpanfile, Clojure CLI, Leiningen | no                     | no      | no     | no          | no  |
 
-An audit plan carries what is needed to read its result correctly. The .NET CLI exits with 0 even when it finds vulnerable packages (`problemText`), and osv-scanner cannot check pip requirements without exact versions (`snapshot`).
+An audit plan carries what is needed to read its result correctly. The .NET CLI exits with 0 even when it finds vulnerable packages (`problemText`), and osv-scanner cannot check pip requirements without exact versions (`snapshot`). Maven and Stack have no audit, because osv-scanner would skip some of their packages and still report that all is well.
 
 pip and the .NET CLI update one named package at a time. Yarn 2 and newer has no `outdated` command and also updates by name. An unsupported action is an error that says what to do instead.
 
