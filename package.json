@@ -1,6 +1,6 @@
 {
   "name": "@blueprintr/core",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Package search, metadata and install plans for 16 registries across every major language: npm, JSR, PyPI, conda-forge, Maven Central, NuGet, crates.io, Go, Packagist, RubyGems, pub.dev, Hex, CRAN, CPAN, Clojars and Hackage",
   "keywords": [
     "package-search",
@@ -85,6 +85,41 @@
       "types": "./src/npm-registry.d.ts",
       "import": "./src/npm-registry.js",
       "default": "./src/npm-registry.js"
+    },
+    "./lockfile": {
+      "types": "./src/lockfile.d.ts",
+      "import": "./src/lockfile.js",
+      "default": "./src/lockfile.js"
+    },
+    "./versions": {
+      "types": "./src/versions.d.ts",
+      "import": "./src/versions.js",
+      "default": "./src/versions.js"
+    },
+    "./npm-releases": {
+      "types": "./src/npm-releases.d.ts",
+      "import": "./src/npm-releases.js",
+      "default": "./src/npm-releases.js"
+    },
+    "./vulnerabilities": {
+      "types": "./src/vulnerabilities.d.ts",
+      "import": "./src/vulnerabilities.js",
+      "default": "./src/vulnerabilities.js"
+    },
+    "./check": {
+      "types": "./src/check.d.ts",
+      "import": "./src/check.js",
+      "default": "./src/check.js"
+    },
+    "./upgrade": {
+      "types": "./src/upgrade.d.ts",
+      "import": "./src/upgrade.js",
+      "default": "./src/upgrade.js"
+    },
+    "./create": {
+      "types": "./src/create.d.ts",
+      "import": "./src/create.js",
+      "default": "./src/create.js"
     }
   },
   "scripts": {

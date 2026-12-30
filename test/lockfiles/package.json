@@ -1,0 +1,14 @@
+{
+  "name": "shop-api",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "mkdirp": "0.5.1",
+    "@hono/zod-validator": "0.4.1",
+    "hono": "4.6.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "chalk": "4.1.2"
+  }
+}

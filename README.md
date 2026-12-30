@@ -75,6 +75,13 @@ Every response is read live from the registry's own API, with a `User-Agent` tha
 | `@blueprintr/core/project`         | `resolveProjectRoot`, `readPackageJson`, `validateProject` (1.0 API, unchanged)                 |
 | `@blueprintr/core/package-manager` | `detectPackageManager`, `getInstallCommand` (1.0 API, unchanged), `detectYarnVariant`           |
 | `@blueprintr/core/catalog`         | Type-only catalog contract                                                                      |
+| `@blueprintr/core/lockfile`        | `readLockfile`, `onlyPublic`, `compareWithManifest`, `LockfileError`                            |
+| `@blueprintr/core/check`           | `checkPackages`, `settlePublic`                                                                 |
+| `@blueprintr/core/vulnerabilities` | `findVulnerabilities`, `readAdvisory`, `SEVERITIES`                                             |
+| `@blueprintr/core/npm-releases`    | `getNpmReleases`, `isOnNpm`                                                                     |
+| `@blueprintr/core/versions`        | `newerThan`, `nearestFix`, `fixForAll`, `isCompatible`, `compareVersions`                       |
+| `@blueprintr/core/upgrade`         | `getAddPlans`, `getDeepUpdatePlan`, `getOverride`, `rangeFor`                                   |
+| `@blueprintr/core/create`          | `listStarters`, `listExtras`, `getCreatePlan`, `packagesForExtras`                              |
 
 Type declarations ship next to each module (`*.d.ts`).
 
@@ -99,6 +106,23 @@ const { results } = await searchEcosystems('json', { ecosystems: 'npm,pypi,crate
 ```
 
 `searchEcosystems` asks several registries at once with bounded concurrency, a per-registry timeout and an overall deadline. Results stay grouped by registry and are never merged into one ranking, and a failing registry is reported beside the others.
+
+### Check a JavaScript project
+
+`readLockfile` reads the lockfile of npm, pnpm, Yarn or Bun without running anything. Core has no YAML reader, so pass one for pnpm and newer Yarn, and let it refuse aliases:
+
+```js
+import { parse } from 'yaml';
+import { checkPackages, settlePublic } from '@blueprintr/core/check';
+import { readLockfile } from '@blueprintr/core/lockfile';
+
+const files = new Map([['pnpm-lock.yaml', content]]);
+const list = await readLockfile(files, { parseYaml: (text) => parse(text, { maxAliasCount: 0 }) });
+const report = await checkPackages(await settlePublic(list));
+// { vulnerabilities: { ok: true, problems }, updates: { ok: true, updates, deprecated } }
+```
+
+A part with `ok: false` was not checked and has an `error`. Do not show it as healthy. `settlePublic` leaves out packages that are not on the public npm registry, and names them in `leftOut`.
 
 ## Development
 

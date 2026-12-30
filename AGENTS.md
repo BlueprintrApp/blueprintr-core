@@ -6,12 +6,14 @@ Preserve existing work. Never print or commit private environment files, tokens 
 
 ## Rules
 
-- Keep it free of dependencies.
+- Keep it free of dependencies. The caller passes a YAML reader for the lockfiles that need one.
 - Use only a registry's own public API, within its terms. Never scrape a page, and never add an index or a cache.
 - Check every name and version against the registry's rules before it becomes part of a command.
 - A command is a list of separate arguments, never one line of shell text.
 - Where a manager has no add command, return the lines to paste. Never edit a manifest.
 - A plan that cannot check everything must say so instead of passing.
+- Send no package name anywhere unless the lockfile, or npm itself, says that it is public.
+- Starters and extras in `src/create.js` are chosen by hand. Check that each exists and is not deprecated before adding it.
 - Tests use recorded answers and never the network.
 
 ## Words
