@@ -39,4 +39,4 @@ The pre-push hook runs the same command, and CI repeats the checks. Do not skip 
 
 ## Release
 
-Raise `version` in `package.json` in a pull request. After the merge, publish a GitHub release whose tag is `v` and that version. The `Release` workflow checks the tag, runs the tests and publishes to npm. For that, the package's settings on npm must name this repository and `release.yml` as its trusted publisher.
+Raise `version` in `package.json` in a pull request. After the merge, publish a GitHub release whose tag is `v` and that version. The `Release` workflow checks the tag, runs the tests and hands the version to npm, where it waits. A maintainer approves it with a second factor, on npmjs.com or with `npm stage list` and `npm stage approve <id>`, and then it is live. For that, the package's settings on npm must name this repository and `release.yml` as its trusted publisher, without "Allow npm publish".
