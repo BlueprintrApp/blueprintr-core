@@ -1,25 +1,69 @@
 name: Release
 
-# Hands a version to npm when a GitHub release is published. It goes live when a maintainer
-# approves it on npm with a second factor. npm trusts this workflow directly (package settings
-# on npmjs.com > Trusted publisher), so no token is stored.
+# Runs when CI has passed on main. If the version in package.json has no tag yet, the version goes
+# to npm and a GitHub release is made. It is live when a maintainer approves it on npm with a
+# second factor. npm trusts this workflow directly (package settings on npmjs.com > Trusted
+# publisher), so no token is stored.
 on:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: release
 
 jobs:
-  publish:
+  version:
+    # A pull request from a branch called "main" in a fork must not get here.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Look for a version without a tag
+        id: version
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          found="$(git ls-remote --tags origin "refs/tags/$tag")"
+          if [ -z "$found" ]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          else
+            echo "$tag is already released."
+          fi
+
+  publish:
+    needs: version
+    if: needs.version.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Check that the tag matches package.json
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: npm test
       - run: npm stage publish
+
+  release:
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG" --generate-notes
